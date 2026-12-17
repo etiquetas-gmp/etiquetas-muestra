@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etiqueta de muestra</title>
+<style>
+  @page { size: A4 landscape; margin: 10mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; color: #000; font-family: "Segoe UI", Arial, sans-serif; }
+  .barra { padding: 10px 16px; background: #3d1152; color: #fff; display: flex; gap: 12px; align-items: center; }
+  .barra button { font-size: 15px; padding: 8px 18px; border: 0; border-radius: 6px; background: #e0197d; color: #fff; cursor: pointer; }
+  .barra span { font-size: 14px; opacity: .9; }
+  .hoja { padding: 16px; }
+  .etiqueta { width: 100%; max-width: 277mm; margin: 0 auto; border: 3px solid #000; padding: 14px 18px 10px; }
+  .cabecera { display: flex; justify-content: space-between; align-items: flex-end; font-weight: 700; font-size: 20px; margin-bottom: 10px; }
+  .cabecera .analista { display: flex; align-items: flex-end; gap: 8px; font-size: 18px; }
+  .cabecera .analista i { display: inline-block; width: 180px; border-bottom: 2px solid #000; height: 22px; }
+  .cuerpo { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
+  .fila { display: grid; grid-template-columns: 170px 1fr; align-items: end; min-height: 44px; }
+  .fila.der { grid-template-columns: 240px 1fr; }
+  .fila b { font-size: 15px; font-weight: 700; padding-bottom: 3px; }
+  .fila .v { border-bottom: 2px solid #000; min-height: 34px; padding: 0 6px 2px; font-size: 20px; color: #14216e; display: flex; align-items: flex-end; word-break: break-word; }
+  .fila .v::before { content: ":"; color: #000; margin-right: 8px; font-weight: 700; }
+  .etiqueta { break-inside: avoid; page-break-inside: avoid; }
+  .etiqueta + .etiqueta { margin-top: 24px; }
+  .vacia { visibility: hidden; }
+  .pie { margin-top: 8px; font-size: 11px; color: #555; }
+  .error { padding: 24px; color: #a00; font-size: 18px; }
+  @media print { .barra { display: none; } .hoja { padding: 0; } .etiqueta { margin: 0 auto; } .etiqueta + .etiqueta { margin-top: 0; break-before: page; page-break-before: always; } }
+</style>
+</head>
+<body>
+<div class="barra no-print">
+  <button id="btnImprimir" type="button">Imprimir</button>
+  <span>Se abre el cuadro de impresión automáticamente. Elige la impresora y presiona Imprimir.</span>
+</div>
+<div class="hoja" id="hoja"></div>
+<script>
+(function () {
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function leer() {
+    var h = location.hash.replace(/^#/, "");
+    if (!h) return null;
+    try { return JSON.parse(decodeURIComponent(h)); } catch (e) { return null; }
+  }
+  var datos = leer(), hoja = document.getElementById("hoja");
+  if (datos && !Array.isArray(datos)) datos = [datos];
+  if (!datos || !datos.length) {
+    hoja.innerHTML = '<div class="error">No se recibieron datos de muestras. Vuelve a la aplicación y presiona Imprimir otra vez.</div>';
+    document.getElementById("btnImprimir").style.display = "none";
+    return;
+  }
+  function fila(titulo, valor, der) {
+    return '<div class="fila' + (der ? " der" : "") + '"><b>' + esc(titulo) + '</b><div class="v">' + esc(valor) + "</div></div>";
+  }
+  function vacia() { return '<div class="fila vacia"><b>.</b><div class="v">.</div></div>'; }
+  function etiqueta(d) {
+  var izq = [
+    fila("CLIENTE", d.cliente), fila("PRODUCTO", d.producto), fila("VARIEDAD", d.variedad),
+    fila("N´CONTRATO", ""), fila("TIPO CONG.", ""), fila("EMPAQUE", d.empaque), fila("MATERIAL", d.material)
+  ].join("");
+  var der = [
+    vacia(), fila("LOTES SAP", d.lote, true), vacia(),
+    fila("FECHA PRODUCCIÓN", d.fprod, true), fila("FECHA ETIQUETA CLIENTE", d.fetq, true),
+    fila("TEMP. PRODUC. CONSUMO", "", true), fila("LÍNEA O TÚNEL N°", d.linea, true)
+  ].join("");
+  return '<div class="etiqueta">' +
+      '<div class="cabecera"><div>PRODUCTO CONGELADO (MICROBIOLÓGICO) &nbsp; TURNO ' + esc(d.turno) + '</div>' +
+      '<div class="analista">ANALISTA:<i></i></div></div>' +
+      '<div class="cuerpo"><div>' + izq + '</div><div>' + der + '</div></div>' +
+      '<div class="pie">Muestra #' + esc(d.id) + ' · Planta: ' + esc(d.planta) + ' · Analista: ' + esc(d.operador) +
+      ' · Impreso el ' + esc(new Date().toLocaleString("es-CL")) + (d.por ? " por " + esc(d.por) : "") + '</div>' +
+    '</div>';
+  }
+  hoja.innerHTML = datos.map(etiqueta).join("");
+  document.title = datos.length > 1 ? "Etiquetas de " + datos.length + " muestras" : "Etiqueta muestra " + (datos[0].id || "");
+  document.getElementById("btnImprimir").addEventListener("click", function () { window.print(); });
+  window.addEventListener("load", function () { setTimeout(function () { window.print(); }, 400); });
+})();
+</script>
+</body>
+</html>
