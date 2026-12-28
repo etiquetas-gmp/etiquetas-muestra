@@ -48,19 +48,26 @@
   .n4 .fila b { font-size: 10px; padding-bottom: 1px; }
   .n4 .fila .v { min-height: 20px; font-size: 12px; line-height: 1.15; border-bottom-width: 1px; padding-bottom: 1px; }
   .n4 .pie { margin-top: 3px; font-size: 8px; }
-  /* 6 por hoja: hoja vertical, cuadrícula de 2 columnas x 3 filas */
-  .n6 .pagina { width: 194mm; height: 258mm; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 3mm; }
-  .n6 .etiqueta { border-width: 2px; padding: 3px 7px 1px; }
-  .n6 .cabecera { font-size: 8.5px; margin-bottom: 0; gap: 4px; white-space: nowrap; }
-  .n6 .cabecera .analista { font-size: 8.5px; gap: 3px; }
-  .n6 .cabecera .analista i { width: 40px; height: 15px; border-bottom-width: 1px; }
-  .n6 .cuerpo { display: block; }
-  .n6 .vacia { display: none; }
-  .n6 .fila, .n6 .fila.der { grid-template-columns: 128px 1fr; min-height: 21px; }
-  .n6 .fila b { font-size: 9px; padding-bottom: 1px; }
-  .n6 .fila .v { min-height: 19px; font-size: 11px; line-height: 1.1; border-bottom-width: 1px; padding: 0 3px 1px; }
-  .n6 .fila .v::before { margin-right: 4px; }
-  .n6 .pie { margin-top: 2px; font-size: 7px; }
+  /* 5 o 6 por hoja: hoja vertical, el mismo rectángulo de dos columnas apilado */
+  .n5 .pagina, .n6 .pagina { width: 194mm; height: 258mm; gap: 2mm; }
+  .n5 .pagina { grid-template-rows: repeat(5, minmax(0, 1fr)); }
+  .n6 .pagina { grid-template-rows: repeat(6, minmax(0, 1fr)); }
+  .n5 .etiqueta, .n6 .etiqueta { border-width: 2px; padding: 2px 8px 0; }
+  .n5 .cabecera, .n6 .cabecera { font-size: 11px; margin-bottom: 0; white-space: nowrap; }
+  .n5 .cabecera .analista, .n6 .cabecera .analista { font-size: 11px; gap: 4px; }
+  .n5 .cabecera .analista i, .n6 .cabecera .analista i { width: 140px; height: 14px; border-bottom-width: 1px; }
+  .n5 .cuerpo, .n6 .cuerpo { column-gap: 14px; }
+  .n5 .fila, .n6 .fila { grid-template-columns: 82px 1fr; }
+  .n5 .fila.der, .n6 .fila.der { grid-template-columns: 148px 1fr; }
+  .n5 .fila b, .n6 .fila b { font-size: 9px; padding-bottom: 1px; }
+  .n5 .fila .v, .n6 .fila .v { line-height: 1.05; border-bottom-width: 1px; padding: 0 3px; }
+  .n5 .fila .v::before, .n6 .fila .v::before { margin-right: 4px; }
+  .n5 .fila { min-height: 22px; }
+  .n5 .fila .v { min-height: 20px; font-size: 12px; }
+  .n5 .pie { margin-top: 2px; font-size: 8px; }
+  .n6 .fila { min-height: 16.5px; }
+  .n6 .fila .v { min-height: 15px; font-size: 10px; }
+  .n6 .pie { margin-top: 1px; font-size: 7px; }
   @media print {
     .barra { display: none; }
     .hoja { padding: 0; }
@@ -73,7 +80,7 @@
 <div class="barra no-print">
   <button id="btnImprimir" type="button">Imprimir</button>
   <label for="porHoja">Etiquetas por hoja</label>
-  <select id="porHoja"><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="6">6 (vertical)</option></select>
+  <select id="porHoja"><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="5">5 (vertical)</option><option value="6">6 (vertical)</option></select>
   <span>Si cambias la cantidad por hoja, cierra el cuadro de impresión, elígela y presiona Imprimir.</span>
 </div>
 <div class="hoja" id="hoja"></div>
@@ -121,14 +128,14 @@
   var selector = document.getElementById("porHoja");
   var guardado = null;
   try { guardado = localStorage.getItem("porHoja"); } catch (e) {}
-  selector.value = /^[1246]$/.test(guardado) ? guardado : "6";
+  selector.value = /^[12456]$/.test(guardado) ? guardado : "6";
   var orientacion = document.head.appendChild(document.createElement("style"));
   function dibujar() {
     var n = Number(selector.value), html = "";
     for (var i = 0; i < datos.length; i += n) {
       html += '<div class="pagina">' + datos.slice(i, i + n).map(etiqueta).join("") + "</div>";
     }
-    orientacion.textContent = "@page { size: " + (n === 6 ? "portrait" : "landscape") + "; margin: 8mm; }";
+    orientacion.textContent = "@page { size: " + (n >= 5 ? "portrait" : "landscape") + "; margin: 8mm; }";
     hoja.className = "hoja n" + n;
     hoja.innerHTML = html;
   }
