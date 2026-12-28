@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Etiqueta de muestra</title>
 <style>
-  @page { size: A4 landscape; margin: 10mm; }
+  @page { size: landscape; margin: 8mm; }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: #fff; color: #000; font-family: "Segoe UI", Arial, sans-serif; }
   .barra { padding: 10px 16px; background: #3d1152; color: #fff; display: flex; gap: 12px; align-items: center; }
@@ -22,18 +22,46 @@
   .fila b { font-size: 15px; font-weight: 700; padding-bottom: 3px; }
   .fila .v { border-bottom: 2px solid #000; min-height: 34px; padding: 0 6px 2px; font-size: 20px; color: #14216e; display: flex; align-items: flex-end; word-break: break-word; }
   .fila .v::before { content: ":"; color: #000; margin-right: 8px; font-weight: 700; }
-  .etiqueta { break-inside: avoid; page-break-inside: avoid; }
-  .etiqueta + .etiqueta { margin-top: 24px; }
-  .vacia { visibility: hidden; }
+  .barra select { font-size: 15px; padding: 6px 10px; border-radius: 6px; border: 0; }
   .pie { margin-top: 8px; font-size: 11px; color: #555; }
   .error { padding: 24px; color: #a00; font-size: 18px; }
-  @media print { .barra { display: none; } .hoja { padding: 0; } .etiqueta { margin: 0 auto; } .etiqueta + .etiqueta { margin-top: 0; break-before: page; page-break-before: always; } }
+  .vacia { visibility: hidden; }
+  /* Cada .pagina es una hoja horizontal; el tamaño cabe en Carta y en A4 */
+  .pagina { width: 259mm; height: 188mm; margin: 0 auto 16px; display: grid; gap: 4mm; overflow: hidden; }
+  .pagina .etiqueta { max-width: none; min-height: 0; margin: 0; overflow: hidden; }
+  /* 2 por hoja: una arriba de otra */
+  .n2 .pagina { grid-template-rows: 1fr 1fr; }
+  .n2 .etiqueta { padding: 6px 14px 4px; }
+  .n2 .cabecera { margin-bottom: 2px; font-size: 17px; }
+  .n2 .fila { min-height: 37px; }
+  .n2 .fila .v { min-height: 30px; font-size: 17px; }
+  .n2 .pie { margin-top: 4px; }
+  /* 4 por hoja: cuadrícula de 2 x 2, con los campos en una sola columna */
+  .n4 .pagina { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .n4 .etiqueta { border-width: 2px; padding: 4px 9px 2px; }
+  .n4 .cabecera { font-size: 11px; margin-bottom: 0; gap: 8px; }
+  .n4 .cabecera .analista { font-size: 11px; gap: 4px; }
+  .n4 .cabecera .analista i { width: 80px; height: 16px; border-bottom-width: 1px; }
+  .n4 .cuerpo { display: block; }
+  .n4 .vacia { display: none; }
+  .n4 .fila, .n4 .fila.der { grid-template-columns: 160px 1fr; min-height: 22px; }
+  .n4 .fila b { font-size: 10px; padding-bottom: 1px; }
+  .n4 .fila .v { min-height: 20px; font-size: 12px; line-height: 1.15; border-bottom-width: 1px; padding-bottom: 1px; }
+  .n4 .pie { margin-top: 3px; font-size: 8px; }
+  @media print {
+    .barra { display: none; }
+    .hoja { padding: 0; }
+    .pagina { margin: 0 auto; break-inside: avoid; page-break-inside: avoid; }
+    .pagina + .pagina { break-before: page; page-break-before: always; }
+  }
 </style>
 </head>
 <body>
 <div class="barra no-print">
   <button id="btnImprimir" type="button">Imprimir</button>
-  <span>Se abre el cuadro de impresión automáticamente. Elige la impresora y presiona Imprimir.</span>
+  <label for="porHoja">Etiquetas por hoja</label>
+  <select id="porHoja"><option value="1">1</option><option value="2">2</option><option value="4">4</option></select>
+  <span>Si cambias la cantidad por hoja, cierra el cuadro de impresión, elígela y presiona Imprimir.</span>
 </div>
 <div class="hoja" id="hoja"></div>
 <script>
@@ -77,7 +105,23 @@
       ' · Impreso el ' + esc(new Date().toLocaleString("es-CL")) + (d.por ? " por " + esc(d.por) : "") + '</div>' +
     '</div>';
   }
-  hoja.innerHTML = datos.map(etiqueta).join("");
+  var selector = document.getElementById("porHoja");
+  var guardado = null;
+  try { guardado = localStorage.getItem("porHoja"); } catch (e) {}
+  selector.value = /^[124]$/.test(guardado) ? guardado : "4";
+  function dibujar() {
+    var n = Number(selector.value), html = "";
+    for (var i = 0; i < datos.length; i += n) {
+      html += '<div class="pagina">' + datos.slice(i, i + n).map(etiqueta).join("") + "</div>";
+    }
+    hoja.className = "hoja n" + n;
+    hoja.innerHTML = html;
+  }
+  selector.addEventListener("change", function () {
+    try { localStorage.setItem("porHoja", selector.value); } catch (e) {}
+    dibujar();
+  });
+  dibujar();
   document.title = datos.length > 1 ? "Etiquetas de " + datos.length + " muestras" : "Etiqueta muestra " + (datos[0].id || "");
   document.getElementById("btnImprimir").addEventListener("click", function () { window.print(); });
   window.addEventListener("load", function () { setTimeout(function () { window.print(); }, 400); });
